@@ -4,6 +4,7 @@ namespace App\Services;
 
 use Closure;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Carbon;
 
 class CoinDataService
 {
@@ -23,10 +24,10 @@ class CoinDataService
     }
 
     /** Dibaca oleh controller: tidak pernah memanggil CoinGecko. */
-    public function markets(string $currency): array
-    {
-        return Cache::get("coins:markets:{$currency}", []);
-    }
+    // public function markets(string $currency): array
+    // {
+    //     return Cache::get("coins:markets:{$currency}", []);
+    // }
 
     public function updatedAt(): ?string
     {
@@ -82,4 +83,31 @@ class CoinDataService
             throw $e; // tidak ada cadangan sama sekali
         }
     }
+    public function markets(string $currency): array
+{
+    $this->refreshIfStale();
+
+    return Cache::get("coins:markets:{$currency}", []);
+}
+
+private function refreshIfStale(): void
+{
+    $updated = $this->updatedAt();
+
+    // Masih segar, atau baru saja gagal (jeda 2 menit): jangan panggil API
+    if (($updated && Carbon::parse($updated)->gt(now()->subMinutes(15)))
+        || Cache::has('coins:backoff')) {
+        return;
+    }
+
+    // Lock: kalau banyak pengunjung datang bersamaan, hanya satu yang me-refresh
+    Cache::lock('coins:refreshing', 30)->get(function () {
+        try {
+            $this->refreshMarkets();
+        } catch (\Throwable $e) {
+            report($e);
+            Cache::put('coins:backoff', true, now()->addMinutes(2));
+        }
+    });
+}
 }
