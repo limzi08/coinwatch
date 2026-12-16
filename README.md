@@ -1,58 +1,190 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# CoinWatch
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Dashboard pelacak harga aset kripto dalam IDR dan USD, lengkap dengan grafik harga dan watchlist pribadi. Dibangun dengan Laravel 11 dan Vue.js (Inertia) sebagai proyek portofolio untuk menunjukkan integrasi API pihak ketiga: **caching, scheduler, penanganan error, dan pengamanan API key**.
 
-## About Laravel
+![Screenshot CoinWatch](<img width="959" height="474" alt="image" src="https://github.com/user-attachments/assets/dbd168ba-60f6-4b97-babc-1d7fbc19e2d1" />
+)
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Demo
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- **Akun demo:**
+  - Email: `demo@coinwatch.test`
+  - Password: `password`
 
-## Learning Laravel
+> Jika demo berjalan di hosting gratis, server bisa tertidur saat sepi dan butuh sekitar satu menit untuk bangun pada kunjungan pertama.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Kenapa Arsitekturnya Seperti Ini?
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Paket gratis CoinGecko punya kuota panggilan bulanan yang terbatas. Jika setiap pengunjung memicu panggilan ke CoinGecko, kuota akan cepat habis, dan API key bisa bocor jika dipanggil dari browser. Karena itu, Laravel bertindak sebagai **perantara dengan cache**:
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```mermaid
+flowchart LR
+    A[Browser - Vue] --> B[API Laravel]
+    B --> C[(Cache)]
+    C -. data kedaluwarsa .-> D[CoinGecko API]
+    E[Scheduler - tiap 15 menit] --> D
+    D --> C
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+- **API key hanya di server** (`.env`), tidak pernah dikirim ke browser.
+- **Scheduler** menjalankan perintah `coins:refresh` setiap 15 menit untuk mengambil 100 koin teratas (USD dan IDR) dan menyimpannya di cache.
+- **Pengunjung selalu dilayani dari cache**, sehingga traffic tidak memengaruhi kuota CoinGecko.
+- **Fallback:** jika CoinGecko gagal atau terkena rate limit, aplikasi menampilkan salinan data terakhir beserta label "terakhir diperbarui", bukan halaman error.
+- **Throttle:** API milikku dibatasi 60 request per menit per pengguna/IP.
+- **Service class:** seluruh panggilan CoinGecko dibungkus di `CoinGeckoService`, sehingga mudah diuji dan diganti.
 
-## Contributing
+## Fitur
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+- Daftar 100 koin teratas: logo, harga, perubahan 24 jam, market cap, dan sparkline 7 hari
+- Pencarian koin dan pagination
+- Toggle mata uang IDR dan USD
+- Halaman detail koin dengan grafik harga (1D, 7D, 30D, 1Y) memakai Chart.js
+- Register, login, dan watchlist pribadi (tambah dan hapus koin favorit)
+- Loading skeleton, pesan error yang ramah, dan label "terakhir diperbarui"
+- Tampilan responsif di HP
+- Atribusi CoinGecko dan disclaimer bukan saran investasi
+- Feature test dengan `Http::fake` (tanpa memanggil API sungguhan)
 
-## Code of Conduct
+## Tech Stack
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+| Bagian | Teknologi |
+| --- | --- |
+| Backend | Laravel 11, PHP 8.2+ |
+| Frontend | Vue 3, Inertia.js, Tailwind CSS, Chart.js |
+| Autentikasi | Laravel Breeze, Laravel Sanctum (cookie session) |
+| Database | MySQL |
+| Cache | Laravel Cache (driver database) |
+| Sumber data | CoinGecko API (paket Demo) |
+| Testing | PHPUnit, `Http::fake` |
 
-## Security Vulnerabilities
+## Endpoint API
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+| Method | Endpoint | Fungsi | Auth |
+| --- | --- | --- | --- |
+| GET | `/api/coins` | Daftar koin (`page`, `q`, `currency`), dari cache | Tidak |
+| GET | `/api/coins/{id}` | Detail satu koin | Tidak |
+| GET | `/api/coins/{id}/chart` | Data grafik (`days`: 1, 7, 30, 365; `currency`) | Tidak |
+| GET | `/api/watchlist` | Watchlist milik user | Ya |
+| POST | `/api/watchlist` | Tambah koin ke watchlist | Ya |
+| DELETE | `/api/watchlist/{coin}` | Hapus koin dari watchlist | Ya |
 
-## License
+## Struktur Database
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- `users`: id, name, email, password, timestamps
+- `watchlists`: id, user_id, coin_id, created_at (unique: `user_id` + `coin_id`)
+- `price_snapshots`: id, coin_id, price_usd, price_idr, market_cap, change_24h, captured_at (index: `coin_id` + `captured_at`)
+
+`coin_id` memakai ID dari CoinGecko (misalnya `bitcoin`), jadi tidak diperlukan tabel koin penuh.
+
+## Menjalankan di Lokal
+
+### Prasyarat
+
+PHP 8.2+, Composer, Node.js 18+, MySQL, dan Git.
+
+### Mendapatkan API key CoinGecko
+
+1. Daftar paket **Demo** (gratis) di situs CoinGecko.
+2. Buat API key di dashboard developer, lalu salin.
+
+### Instalasi
+
+```bash
+# 1. Clone repositori
+git clone https://github.com/USERNAME/coinwatch.git
+cd coinwatch
+
+# 2. Install dependensi
+composer install
+npm install
+
+# 3. Salin file environment dan buat app key
+cp .env.example .env
+php artisan key:generate
+```
+
+Buat database kosong bernama `coinwatch`, lalu sesuaikan `.env`:
+
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=coinwatch
+DB_USERNAME=root
+DB_PASSWORD=
+
+COINGECKO_API_KEY=isi_api_key_kamu
+COINGECKO_BASE_URL=https://api.coingecko.com/api/v3
+```
+
+Lanjutkan:
+
+```bash
+# 4. Buat tabel dan isi data demo
+php artisan migrate --seed
+
+# 5. Isi cache data koin untuk pertama kali
+php artisan coins:refresh
+```
+
+### Menjalankan aplikasi
+
+Buka tiga terminal:
+
+```bash
+php artisan serve          # backend
+npm run dev                # frontend
+php artisan schedule:work  # refresh data otomatis tiap 15 menit (opsional)
+```
+
+Buka `http://127.0.0.1:8000` dan login dengan akun demo di atas. Gunakan `localhost:8000` atau `127.0.0.1:8000`, bukan domain lain, agar watchlist (Sanctum) berfungsi.
+
+## Menjalankan Test
+
+```bash
+php artisan test
+```
+
+Test mencakup: daftar koin dilayani dari cache tanpa panggilan API baru, fallback ke salinan lama saat CoinGecko gagal (429), watchlist butuh login, user hanya dapat mengubah watchlist miliknya, dan validasi `coin_id`.
+
+## Deploy
+
+Di server, scheduler tidak berjalan sendiri. Beberapa hal yang perlu diperhatikan:
+
+- Tambahkan cron: `* * * * * cd /path/ke/coinwatch && php artisan schedule:run >> /dev/null 2>&1`
+- Di platform tanpa cron, jalankan proses terpisah dengan `php artisan schedule:work`.
+- Jalankan `php artisan coins:refresh` sekali setelah deploy agar cache terisi.
+- Set `SANCTUM_STATEFUL_DOMAINS` sesuai domain produksi (tanpa `https://`).
+- Jangan commit `.env`. Hanya `.env.example` (tanpa nilai asli) yang masuk repositori.
+
+## Struktur Penting
+
+```
+app/
+├── Console/Commands/RefreshCoins.php      # perintah coins:refresh
+├── Http/
+│   ├── Controllers/Api/                   # CoinController, WatchlistController
+│   ├── Requests/StoreWatchlistRequest.php
+│   └── Resources/                         # CoinResource, CoinDetailResource
+├── Models/                                # User, Watchlist, PriceSnapshot
+└── Services/
+    ├── CoinGeckoService.php               # pemanggil CoinGecko API
+    └── CoinDataService.php                # cache, TTL, dan fallback
+routes/api.php
+routes/console.php                         # jadwal scheduler
+resources/js/Pages/                        # Coins/Index, Coins/Show, Watchlist
+tests/Feature/CoinApiTest.php
+```
+
+## Konsep yang Dipraktikkan
+
+HTTP Client Laravel, cache dan TTL, scheduler dan Artisan command, service class, API Resource, middleware throttle, pengamanan secret di `.env`, autentikasi Sanctum, penanganan error dengan fallback, dan pengujian dengan `Http::fake`.
+
+## Atribusi dan Disclaimer
+
+Data harga oleh [CoinGecko](https://www.coingecko.com). Aplikasi ini dibuat untuk tujuan belajar dan portofolio, hanya menampilkan informasi, dan **bukan saran investasi atau keuangan**.
+
+## Kontak
+
+**Nama Kamu** · [LinkedIn](https://linkedin.com/in/username) · [GitHub](https://github.com/username)
