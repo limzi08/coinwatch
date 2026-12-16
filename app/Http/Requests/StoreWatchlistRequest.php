@@ -23,7 +23,7 @@ class StoreWatchlistRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+             'coin_id' => ['required', 'string', 'max:100', 'regex:/^[a-z0-9-]+$/'],
         ];
     }
 }
