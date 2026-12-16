@@ -1,6 +1,6 @@
 <img width="959" height="476" alt="image" src="https://github.com/user-attachments/assets/26e39ba1-f265-40c6-b678-114a75d76076" /># CoinWatch
 
-Dashboard pelacak harga aset kripto dalam IDR dan USD, lengkap dengan grafik harga dan watchlist pribadi. Dibangun dengan Laravel 11 dan Vue.js (Inertia) sebagai proyek portofolio untuk menunjukkan integrasi API pihak ketiga: **caching, scheduler, penanganan error, dan pengamanan API key**.
+Dashboard pelacak harga aset kripto dalam IDR dan USD, lengkap dengan grafik harga dan watchlist pribadi. Dibangun dengan Laravel 13 dan Vue.js (Inertia) sebagai proyek portofolio untuk menunjukkan integrasi API pihak ketiga: **caching, scheduler, penanganan error, dan pengamanan API key**.
 
 ## Demo
 
