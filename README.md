@@ -1,4 +1,4 @@
-# CoinWatch
+<img width="959" height="476" alt="image" src="https://github.com/user-attachments/assets/26e39ba1-f265-40c6-b678-114a75d76076" /># CoinWatch
 
 Dashboard pelacak harga aset kripto dalam IDR dan USD, lengkap dengan grafik harga dan watchlist pribadi. Dibangun dengan Laravel 11 dan Vue.js (Inertia) sebagai proyek portofolio untuk menunjukkan integrasi API pihak ketiga: **caching, scheduler, penanganan error, dan pengamanan API key**.
 
@@ -49,7 +49,7 @@ flowchart LR
 
 | Bagian | Teknologi |
 | --- | --- |
-| Backend | Laravel 11, PHP 8.2+ |
+| Backend | Laravel 13, PHP 8.2+ |
 | Frontend | Vue 3, Inertia.js, Tailwind CSS, Chart.js |
 | Autentikasi | Laravel Breeze, Laravel Sanctum (cookie session) |
 | Database | MySQL |
@@ -91,7 +91,7 @@ PHP 8.2+, Composer, Node.js 18+, MySQL, dan Git.
 
 ```bash
 # 1. Clone repositori
-git clone https://github.com/USERNAME/coinwatch.git
+git clone https://github.com/limzi08/coinwatch.git
 cd coinwatch
 
 # 2. Install dependensi
@@ -186,4 +186,4 @@ Data harga oleh [CoinGecko](https://www.coingecko.com). Aplikasi ini dibuat untu
 
 ## Kontak
 
-**Nama Kamu** · [LinkedIn](https://linkedin.com/in/username) · [GitHub](https://github.com/username)
+**Alim Afandi** · [LinkedIn](https://www.linkedin.com/in/alim-afandi-2a54ab371/)) · [GitHub](https://github.com/limzi08)
