@@ -2,9 +2,6 @@
 
 Dashboard pelacak harga aset kripto dalam IDR dan USD, lengkap dengan grafik harga dan watchlist pribadi. Dibangun dengan Laravel 11 dan Vue.js (Inertia) sebagai proyek portofolio untuk menunjukkan integrasi API pihak ketiga: **caching, scheduler, penanganan error, dan pengamanan API key**.
 
-<img width="959" height="476" alt="image" src="https://github.com/user-attachments/assets/4fa5a1cd-d079-471d-a598-2a1742cc5174" />
-
-
 ## Demo
 
 - **Akun demo:**
